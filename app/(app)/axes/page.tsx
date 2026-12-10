@@ -16,10 +16,11 @@ export default async function AxesListPage({ searchParams }: { searchParams: { s
   const user = await pageUser();
   const site = siteOf(searchParams.site);
   const [{ values }, saved] = await Promise.all([getAppSettings(site), getSavedAxes(site)]);
-  const data = saved ? buildAxesList(site, saved.table, saved.doc, columnUse(values)) : null;
+  const use = columnUse(values);
+  const data = saved ? buildAxesList(site, saved.table, saved.doc, use) : null;
   return (
     <div className="page wide">
-      <PageHeader title="Axes" subtitle="Les axes enregistrés de chaque site, avec leurs communes. C'est cette table que l'optimisation utilise quand aucun fichier d'axes n'est déposé." />
+      <PageHeader title="Axes" subtitle="Les axes de chaque site et leurs communes. Cette table est utilisée automatiquement par chaque optimisation : plus besoin de déposer un fichier d'axes." />
       <nav className="site-tabs" aria-label="Site">
         {SITE_IDS.map((id) => (
           <Link key={id} href={`/axes?site=${id}`} className={"site-tab " + id + (id === site ? " on" : "")} aria-current={id === site ? "page" : undefined}>
@@ -27,7 +28,7 @@ export default async function AxesListPage({ searchParams }: { searchParams: { s
           </Link>
         ))}
       </nav>
-      <AxesList key={site} site={site} isAdmin={user.role === "admin"} version={saved?.version ?? null} data={data} />
+      <AxesList key={site} site={site} isAdmin={user.role === "admin"} version={saved?.version ?? null} data={data} table={saved?.table ?? null} use={use} />
     </div>
   );
 }

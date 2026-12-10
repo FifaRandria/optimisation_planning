@@ -2,7 +2,9 @@
 import { buildAxes, routeCost, symmetricMatrix, type Direction } from "../axes-builder";
 import { axeColsFor, columnUse, isSingleAxes, defaultConfig, type AxeCol, type AxesConfig, type AxesDoc, type AxesPlan, type AxesSettings, type MapPoint } from "../axes-map";
 import { SITES, type SiteId } from "../sites";
-import type { Settings } from "../types";
+import type { AxeTable, Settings } from "../types";
+import { axeName } from "../parse";
+import { norm } from "../util";
 import { durationMatrix, routeGeometry } from "../geo/osrm";
 import { HttpError } from "./auth";
 
@@ -105,4 +107,39 @@ export async function computeAxesDoc(site: SiteId, siteSettings: Settings, setti
   const pointKm: (number | null)[] = points.map(() => null);
   placed.forEach((x, j) => (pointKm[x.i] = matrix.km[0][j + 1]));
   return { site, settings, points, plans, pointKm, source: matrix.source, computedAt: new Date().toISOString() };
+}
+
+/** Table d'axes envoyée par la page « Axes » (modifications à la main) : nettoyée avant enregistrement. */
+export function sanitizeAxeTable(raw: unknown): AxeTable {
+  const t = (raw && typeof raw === "object" ? raw : {}) as Partial<AxeTable>;
+  const cols = (Array.isArray(t.axeColumns) ? t.axeColumns : []).map((c) => String(c ?? "").trim().slice(0, 40)).filter((c) => /^axes?\b/i.test(c));
+  const axeColumns = [...new Set(cols)].slice(0, 4);
+  if (!axeColumns.length) throw new HttpError(400, "Aucune colonne d'axe.");
+  if (!Array.isArray(t.rows)) throw new HttpError(400, "Liste des communes invalide.");
+  if (t.rows.length > 5000) throw new HttpError(400, "Trop de communes (5000 au maximum).");
+  const seen = new Set<string>();
+  const rows: AxeTable["rows"] = [];
+  const num = (v: unknown, max: number) => {
+    const n = Number(v);
+    return v === null || v === undefined || v === "" || !Number.isFinite(n) ? undefined : Math.min(max, Math.max(0, Math.round(n * 10) / 10));
+  };
+  for (const r0 of t.rows) {
+    const r = (r0 ?? {}) as Partial<AxeTable["rows"][number]>;
+    const commune = String(r.commune ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (!commune) continue;
+    const k = norm(commune);
+    if (seen.has(k)) throw new HttpError(400, `La commune « ${commune} » apparaît deux fois.`);
+    seen.add(k);
+    const axes: Record<string, string> = {};
+    const chauffeurs: Record<string, string> = {};
+    for (const c of axeColumns) {
+      const a = axeName(r.axes?.[c] ?? "").slice(0, 60);
+      if (a) axes[c] = a;
+      const d = String(r.chauffeurs?.[c] ?? "").trim().slice(0, 200);
+      if (a && d) chauffeurs[c] = d;
+    }
+    rows.push({ commune, axes, chauffeurs, duree: num(r.duree, 600), distance: num(r.distance, 500) });
+  }
+  if (!rows.length) throw new HttpError(400, "La table ne contient aucune commune.");
+  return { sheet: "Axes", file: "Table du site (page Axes)", rows, axeColumns };
 }

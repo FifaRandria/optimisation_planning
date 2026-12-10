@@ -87,6 +87,8 @@ export interface ParsedInputs {
   planning?: Planning;
   agents: AgentInfo[];
   axes?: AxeTable;
+  /** true : `axes` est la table enregistrée du site (page Axes) ; elle prime sur les axes écrits dans la liste des agents */
+  axesFromSite?: boolean;
   amenagements: Amenagement[];
   detection: DetectedSource[];
   alerts: Alert[];

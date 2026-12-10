@@ -856,3 +856,27 @@ table.plan-t.editable td.sel { outline: 3px solid var(--primary); outline-offset
 .axl-table td .badge { margin-left: 8px; }
 .axl-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .axl-pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--axe); }
+/* page « Axes » : mode modification */
+.axl-in { padding: 6px 9px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; min-width: 0; }
+.axl-in:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.axl-num { width: 72px; text-align: center; }
+.axl-sel { max-width: 170px; }
+.axl-icon { border: 0; background: none; color: var(--faint); padding: 4px; border-radius: 6px; cursor: pointer; display: inline-flex; }
+.axl-icon:hover { color: var(--danger); background: var(--danger-soft); }
+.axl-axe header .axl-icon { margin-left: 4px; }
+.axl-axe.edit header .axl-dur { margin-left: auto; }
+.axl-axe.edit header .muted.small { margin-right: auto; }
+.axl-driver-in { width: 100%; margin-top: 8px; }
+.axl-axe.edit li { align-items: center; }
+.axl-axe.edit li .axl-sel { flex: none; max-width: 130px; }
+.axl-empty-axe { color: var(--faint); font-style: italic; }
+.axl-empty-axe::before { display: none !important; }
+.axl-addline { display: flex; gap: 6px; margin-top: 10px; }
+.axl-addline .axl-in { flex: 1; }
+.axl-add-axe { margin-left: auto; }
+.axl-outside ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+.axl-outside li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.axl-savebar { position: sticky; top: 10px; z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border)); box-shadow: 0 10px 30px -12px rgba(30, 27, 75, .35); font-size: 13.5px; }
+.axl-savebar .axl-in { flex: 1 1 260px; }
+.axl-newrow td { background: var(--surface-2); }
+.axl-newrow .axl-in:not(.axl-num) { width: 100%; }

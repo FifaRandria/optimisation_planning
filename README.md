@@ -150,16 +150,25 @@ Le transport part de deux sites, **optimisés séparément** :
 - **Axes** : Connecteo a deux découpages (colonnes « Axe 23h » et « Axe 21h », la colonne utilisée dépend de la vague). **SIRIUS n'en a qu'un** (colonne « Axe ») : le même axe sert au ramassage du matin et au remisage du soir (`axesMode` dans `lib/sites.ts`).
 - Jeu de test fictif SIRIUS : `npx tsx scripts/fictif-sirius.ts [lundi]` écrit planning, agents, axes (une colonne « Axe ») et aménagements dans `docs/fichiers-test/sirius-semaine-<lundi>/` (axes et chauffeurs **inventés**, à remplacer par la vraie table).
 
-### Page « Axes » (liste) : voir les axes et leurs communes (menu Axes)
+### Page « Axes » : la table d'axes de chaque site (menu Axes)
 
-Pour tous les utilisateurs, un onglet par site, à partir de la **table active** du site :
-- en-tête : version, origine (créée sur la carte ou importée d'Excel), et **à quoi sert chaque colonne** (Connecteo : « Axe 23h » = ramassage 6h et remisages 18h, 19h, 20h, 23h ; « Axe 21h » = remisages 21h, 22h — selon les réglages du site) ;
-- vue **Par axe** : une carte par axe (chauffeur, durée, communes dans l'ordre avec leur temps de trajet), une section par découpage ;
-- vue **Par commune** : l'axe de chaque commune dans chaque colonne, celles qui changent d'axe en surbrillance ; recherche commune / axe / chauffeur ;
-- export Excel ; pour un administrateur : **Importer une table Excel** (même format que la table déposée à l'optimisation, elle devient la table active du site) et « Modifier sur la carte ».
+La table d'axes de chaque site est **enregistrée dans l'application** : chaque optimisation l'utilise automatiquement,
+**plus besoin de déposer un fichier d'axes**. Si un fichier déposé contient quand même une feuille d'axes, elle est
+ignorée (message d'information), et la table du site prime aussi sur les axes écrits dans la liste des agents.
 
-Avec une table active, l'optimisation n'a plus besoin du fichier d'axes (un fichier déposé reste prioritaire).
+- **Consulter** (tous les utilisateurs) : vue *Par axe* (chauffeur, durée, communes) et vue *Par commune*
+  (axe dans chaque colonne, celles qui changent d'axe en surbrillance), recherche, export Excel. L'en-tête explique
+  à quoi sert chaque colonne (Connecteo : « Axe 23h » = ramassage 6h et remisages 18h, 19h, 20h, 23h ;
+  « Axe 21h » = remisages 21h, 22h). SIRIUS n'a qu'un découpage.
+- **Modifier** (administrateur) : déplacer une commune vers un autre axe, ajouter une commune dans un axe, créer ou
+  supprimer un axe (ses communes passent « sans axe »), supprimer une commune, saisir chauffeur / durée / distance.
+  « Enregistrer » crée une nouvelle version active ; les précédentes restent dans l'historique.
+- **Importer un Excel** ou **refaire sur la carte** restent possibles.
 
+**Table initiale chargée automatiquement** : si un site n'a encore aucune version, le fichier
+`map-data/axes/<site>.xlsx` (hors git, données réelles) est chargé au premier affichage. Pour le préparer :
+`npx tsx scripts/seed-axes.ts connecteo "docs/[WFM] Gestion transport_Version_finale.xlsx"`
+(n'en garde que la table d'axes). En Docker, `./map-data/axes` est monté dans le conteneur ; `AXES_SEED_DIR` permet un autre dossier.
 
 ### Page « Axes » : créer les axes d'un site sur une carte (Administration › Axes)
 

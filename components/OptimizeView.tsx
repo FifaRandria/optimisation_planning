@@ -39,7 +39,7 @@ interface Inspect {
 const ROLES: { id: DetectedSource["role"]; label: string; required: boolean; help: string }[] = [
   { id: "planning", label: "Planning S+1", required: true, help: "Matricule + dates + heures d'arrivée / de départ" },
   { id: "agents", label: "Agents et fonctions", required: true, help: "Matricule + Fonction + Axe 21h / Axe 23h ou commune (ex. Personnes-par-fonction) ; + Pôles (ex. IT.xlsx)" },
-  { id: "axes", label: "Table des axes", required: false, help: "Commune → Axe 21h / Axe 23h, chauffeurs, durées" },
+  { id: "axes", label: "Axes du site", required: false, help: "rien à déposer : la table de la page « Axes » est utilisée automatiquement" },
   { id: "amenagements", label: "Aménagements et congés", required: false, help: "Matricule + aménagement (+ dates de congé)" },
 ];
 
@@ -233,7 +233,7 @@ export default function OptimizeView({ views }: { views: Record<SiteId, Settings
               <div>
                 <h2>Fichiers Excel</h2>
                 <p>
-                  Fichiers du site <b>{SITES[site].name}</b> : planning S+1, liste des agents, table des axes <b>au départ de {SITES[site].place}</b>, aménagements. Un ou plusieurs fichiers, dans n'importe quel ordre.
+                  Fichiers du site <b>{SITES[site].name}</b> : planning S+1, liste des agents, aménagements. Un ou plusieurs fichiers, dans n'importe quel ordre. Les axes n'ont plus à être déposés : ceux de la page <a href={`/axes?site=${site}`}>Axes</a> sont utilisés automatiquement.
                 </p>
               </div>
             </div>
