@@ -147,7 +147,18 @@ Le transport part de deux sites, **optimisés séparément** :
 - Les règles d'échange sont les mêmes (même fonction, paires OFF, réserve, aménagements, TERSEA), mais un agent n'est jamais échangé ni remplacé par un agent d'un autre site : chaque optimisation ne contient que les fichiers d'un site.
 - Chaque site a ses **réglages** (Administration › Réglages, un onglet par site) et son **historique** (colonne et filtre « Site »). Les optimisations antérieures aux sites sont rattachées à Connecteo, et Connecteo reprend les réglages de l'organisation existants.
 - Le planning SIRIUS d'origine (`LISTE_CSA_BO_MVOLA_SHIFTE_SIRUIS…`) est lu tel quel : en-têtes de jour sans année (« lun-09-nov »), feuille `Feuil1` masquée, adresse dans la colonne `QUARTIER`.
-- Jeu de test fictif SIRIUS : `npx tsx scripts/fictif-sirius.ts [lundi]` écrit planning, agents, axes et aménagements dans `docs/fichiers-test/sirius-semaine-<lundi>/` (axes et chauffeurs **inventés**, à remplacer par la vraie table).
+- **Axes** : Connecteo a deux découpages (colonnes « Axe 23h » et « Axe 21h », la colonne utilisée dépend de la vague). **SIRIUS n'en a qu'un** (colonne « Axe ») : le même axe sert au ramassage du matin et au remisage du soir (`axesMode` dans `lib/sites.ts`).
+- Jeu de test fictif SIRIUS : `npx tsx scripts/fictif-sirius.ts [lundi]` écrit planning, agents, axes (une colonne « Axe ») et aménagements dans `docs/fichiers-test/sirius-semaine-<lundi>/` (axes et chauffeurs **inventés**, à remplacer par la vraie table).
+
+### Page « Axes » (liste) : voir les axes et leurs communes (menu Axes)
+
+Pour tous les utilisateurs, un onglet par site, à partir de la **table active** du site :
+- en-tête : version, origine (créée sur la carte ou importée d'Excel), et **à quoi sert chaque colonne** (Connecteo : « Axe 23h » = ramassage 6h et remisages 18h, 19h, 20h, 23h ; « Axe 21h » = remisages 21h, 22h — selon les réglages du site) ;
+- vue **Par axe** : une carte par axe (chauffeur, durée, communes dans l'ordre avec leur temps de trajet), une section par découpage ;
+- vue **Par commune** : l'axe de chaque commune dans chaque colonne, celles qui changent d'axe en surbrillance ; recherche commune / axe / chauffeur ;
+- export Excel ; pour un administrateur : **Importer une table Excel** (même format que la table déposée à l'optimisation, elle devient la table active du site) et « Modifier sur la carte ».
+
+Avec une table active, l'optimisation n'a plus besoin du fichier d'axes (un fichier déposé reste prioritaire).
 
 
 ### Page « Axes » : créer les axes d'un site sur une carte (Administration › Axes)
@@ -156,7 +167,7 @@ Pour un site sans table d'axes (SIRIUS), ou pour refaire celle d'un site :
 
 1. **Déposer un fichier** : liste des agents (Quartier, Commune, Point de remisage…), le planning SIRIUS tel quel, ou une liste Commune / Adresse / Latitude / Longitude. Un point de la carte = un quartier.
 2. **Position des quartiers**, dans l'ordre : coordonnées du fichier → position déjà enregistrée pour le site → **répertoire officiel des fokontany** (hors ligne, voir ci-dessous) → géocodage OpenStreetMap du serveur s'il est installé. Les autres se placent d'un clic sur la carte. Le marqueur du site se déplace aussi.
-3. **Contraintes**, séparément pour la colonne « Axe 23h » et la colonne « Axe 21h » (SIRIUS : ramassage 6h / remisage 21h) : nombre de chauffeurs, durée max d'un axe, détour max par arrêt, coefficient de trafic, noms des chauffeurs.
+3. **Contraintes** : pour Connecteo, séparément pour la colonne « Axe 23h » et la colonne « Axe 21h » ; pour SIRIUS, un seul découpage, calculé pour respecter la durée et les détours **dans les deux sens** (matin et soir) : nombre de chauffeurs, durée max d'un axe, détour max par arrêt, coefficient de trafic, noms des chauffeurs.
 4. **Calculer les axes** (`lib/axes-builder.ts`) : balayage angulaire autour du site, ordre des arrêts (plus proche voisin + 2-opt), puis échanges de points entre axes. Un quartier qui ne peut respecter les contraintes reste **hors axe** au lieu de les casser.
 5. **Corriger** (changer l'axe d'un quartier, le déplacer), **réévaluer**, puis **enregistrer** : la table devient celle du site, avec historique des versions, réactivation et export Excel au format « Axes ».
 6. **Optimisation** : sans fichier d'axes déposé, la table enregistrée du site est utilisée. Un fichier d'axes déposé reste prioritaire.

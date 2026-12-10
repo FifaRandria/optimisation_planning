@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse, HttpError, requireUser } from "@/lib/server/auth";
-import { getAxes } from "@/lib/server/axis-tables";
+import { latestMapDoc } from "@/lib/server/axis-tables";
 import { readPoints } from "@/lib/axes-input";
 import { geocodeAll, geocodePlace, geocodingAvailable } from "@/lib/geo/geocode";
 import { lookupPlace } from "@/lib/geo/gazetteer";
@@ -26,8 +26,8 @@ export async function POST(req: Request, { params }: { params: { site: string } 
     if (!files.length) throw new HttpError(400, "Aucun fichier reçu.");
     const { points, sources, warnings } = readPoints(files);
 
-    const saved = await getAxes(params.site);
-    const known = new Map((saved?.doc.points ?? []).filter((p) => p.lat !== null).map((p) => [norm(p.key), p]));
+    const saved = await latestMapDoc(params.site);
+    const known = new Map((saved?.points ?? []).filter((p) => p.lat !== null).map((p) => [norm(p.key), p]));
     const todo = points.filter((p) => {
       if (p.lat !== null) return false;
       const k = known.get(norm(p.key));
@@ -37,7 +37,7 @@ export async function POST(req: Request, { params }: { params: { site: string } 
       p.status = "saved";
       return false;
     });
-    const near = saved?.doc.settings.site ?? SITES[params.site].coords;
+    const near = saved?.settings.site ?? SITES[params.site].coords;
     const rest = todo.filter((p) => {
       const hit = lookupPlace([p.key, ...p.hints], near);
       if (!hit) return true;

@@ -1,6 +1,6 @@
 // Contrôles de l'algorithme de création des axes (lib/axes-builder.ts), sans réseau.
 // Usage : npx tsx scripts/test-axes-builder.ts   — chaque contrôle doit valoir 0.
-import { buildAxes, estimateMatrix, evaluateRoute, type AxesParams, type Direction } from "../lib/axes-builder";
+import { buildAxes, estimateMatrix, evaluateRoute, symmetricMatrix, type AxesParams, type Direction } from "../lib/axes-builder";
 import { SIRIUS_POINTS } from "../lib/sample-sirius";
 import { SITES } from "../lib/sites";
 
@@ -51,6 +51,24 @@ const { minutes } = estimateMatrix(siriusSite, SIRIUS_POINTS);
 const fixed = SIRIUS_POINTS.map((_, i) => (i === 0 ? -1 : i % 3));
 const f = buildAxes(SIRIUS_POINTS, siriusSite, minutes, "remisage", { vehicles: 3, maxDurationMin: 60, maxDetourMin: 12 }, fixed);
 check("Affectation manuelle non respectée", fixed.filter((a, i) => (a < 0 ? !f.outside.some((o) => o.index === i) : !f.axes[a].stops.includes(i))).length);
+
+// axe unique (SIRIUS) : un découpage calculé sur la matrice symétrisée respecte les contraintes matin ET soir,
+// même quand l'aller et le retour n'ont pas la même durée (sens uniques, embouteillages d'un côté)
+{
+  const pts = SIRIUS_POINTS.map((p) => ({ lat: p.lat, lon: p.lon, weight: 2 }));
+  const base = estimateMatrix(siriusSite, pts).minutes;
+  const asym = base.map((row, i) => row.map((v, j) => (i < j ? v * 1.35 : v))); // trajets « vers l'extérieur » plus lents
+  const p: AxesParams = { vehicles: 6, maxDurationMin: 60, maxDetourMin: 12 };
+  const out = buildAxes(pts, siriusSite, symmetricMatrix(asym), "remisage", p);
+  let bad = 0;
+  for (const a of out.axes)
+    for (const dir of ["remisage", "ramassage"] as Direction[]) {
+      const e = evaluateRoute(a.stops, asym, dir, p);
+      if (e.total > p.maxDurationMin + 1e-6 || e.detours.some((d) => d > p.maxDetourMin + 1e-6)) bad++;
+    }
+  console.log(`\nAxe unique SIRIUS : ${out.axes.filter((a) => a.stops.length).length} axes, ${out.outside.length} hors axe`);
+  check("Axe unique — contrainte dépassée le matin ou le soir", bad);
+}
 
 console.log(failures ? `\n${failures} contrôle(s) en échec.` : "\nTous les contrôles valent 0.");
 process.exit(failures ? 1 : 0);

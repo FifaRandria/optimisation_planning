@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { AXE_COLS, AXE_COL_HEADER, GEO_STATUS_LABEL, defaultConfig, type AxeCol, type AxesDoc, type AxesSettings, type MapPoint } from "@/lib/axes-map";
+import { AXE_COLS, AXE_COL_HEADER, GEO_STATUS_LABEL, axeColsFor, defaultConfig, type AxeCol, type AxesDoc, type AxesSettings, type MapPoint } from "@/lib/axes-map";
 import type { AxesVersion } from "@/lib/server/axis-tables";
 import { SITES, type SiteId } from "@/lib/sites";
 import { norm } from "@/lib/util";
@@ -50,13 +50,16 @@ const SOURCE: Record<AxesDoc["source"], { label: string; cls: string; help: stri
 
 export default function AxesEditor({ site, colUse, initialDoc, versions, services, tileUrl, tileAttribution }: Props) {
   const router = useRouter();
+  // SIRIUS : un seul découpage (même axe matin et soir) ; Connecteo : « Axe 23h » et « Axe 21h »
+  const cols = axeColsFor(site);
+  const single = cols.length === 1;
   const [points, setPoints] = useState<MapPoint[]>(initialDoc?.points ?? []);
   const [settings, setSettings] = useState<AxesSettings>(initialDoc?.settings ?? defaultSettings(site));
   const [doc, setDoc] = useState<AxesDoc | null>(initialDoc);
   const [assign, setAssign] = useState<Assign>(assignFrom(initialDoc, initialDoc?.points.length ?? 0));
   const [dirty, setDirty] = useState(false); // corrections (affectation, positions, réglages) non recalculées
   const [savedClean, setSavedClean] = useState(!!initialDoc); // affiché = version enregistrée
-  const [col, setCol] = useState<AxeCol>("21h");
+  const [col, setCol] = useState<AxeCol>(single ? "23h" : "21h");
   const [tab, setTab] = useState<Tab>(initialDoc ? "axes" : "prepare");
   const [selected, setSelected] = useState<number | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -219,7 +222,7 @@ export default function AxesEditor({ site, colUse, initialDoc, versions, service
   const totalAgents = points.reduce((s, p) => s + p.agents, 0);
   const violations = (plan?.axes ?? []).reduce((s, a) => s + (a.overDuration ? 1 : 0) + a.overDetour.filter(Boolean).length, 0);
   const maxDur = Math.max(0, ...(plan?.axes ?? []).map((a) => a.total));
-  const canSave = !!doc && !busy && !dirty && points.length > 0 && AXE_COLS.every((c) => assign[c].length === points.length);
+  const canSave = !!doc && !busy && !dirty && points.length > 0 && cols.every((c) => assign[c].length === points.length);
   const axeChoices = Math.max(cfg.vehicles, plan?.axes.length ?? 0);
 
   const steps = [
@@ -231,7 +234,7 @@ export default function AxesEditor({ site, colUse, initialDoc, versions, service
 
   // « Matin / Soir » quand les deux colonnes ont des sens différents (SIRIUS), sinon le nom de la colonne (Connecteo)
   const sameDir = colUse["23h"].direction === colUse["21h"].direction;
-  const colName = (c: AxeCol) => (sameDir ? AXE_COL_HEADER[c] : colUse[c].direction === "ramassage" ? "Matin" : "Soir");
+  const colName = (c: AxeCol) => (single ? "Axe" : sameDir ? AXE_COL_HEADER[c] : colUse[c].direction === "ramassage" ? "Matin" : "Soir");
 
   const nq = norm(q);
   const rows = points
@@ -313,9 +316,11 @@ export default function AxesEditor({ site, colUse, initialDoc, versions, service
               </section>
 
               <section>
-                <h3>2. Contraintes · « {AXE_COL_HEADER[col]} »</h3>
+                <h3>2. Contraintes{single ? "" : <> · « {AXE_COL_HEADER[col]} »</>}</h3>
                 <p className="muted small">
-                  {colUse[col].waves.length ? colUse[col].waves.join(", ") : "aucune vague"} — trajet {colUse[col].direction === "ramassage" ? "des quartiers vers le site" : "du site vers les quartiers"}. Changez de découpage avec le sélecteur en haut à gauche de la carte.
+                  {single ? (
+                    <>Un seul découpage pour {SITES[site].name} : le même axe sert au ramassage du matin (quartiers → site) et au remisage du soir (site → quartiers). La durée et les détours sont respectés dans les deux sens.</>
+                  ) : (<>{colUse[col].waves.length ? colUse[col].waves.join(", ") : "aucune vague"} — trajet {colUse[col].direction === "ramassage" ? "des quartiers vers le site" : "du site vers les quartiers"}. Changez de découpage avec le sélecteur en haut à gauche de la carte.</>)}
                 </p>
                 <div className="ax-form">
                   <label>Chauffeurs<input type="number" min={1} max={40} value={cfg.vehicles} onChange={(e) => setCfg(col, { vehicles: Number(e.target.value) || 1 })} /></label>
@@ -421,7 +426,7 @@ export default function AxesEditor({ site, colUse, initialDoc, versions, service
                 <h3>Enregistrer la table d'axes</h3>
                 <p className="muted small">Elle devient la table du site {SITES[site].name} : l'optimisation l'utilise quand aucun fichier d'axes n'est déposé. Les deux découpages (matin et soir) sont enregistrés ensemble.</p>
                 {doc && unplacedIdx.length + outsideIdx.length > 0 && (
-                  <div className="callout warn small"><IconAlert size={14} /><span>{plural(unplacedIdx.length + outsideIdx.length, "quartier")} sans axe sur « {AXE_COL_HEADER[col]} » : leurs agents seront figés (non échangés) dans l'optimisation.</span></div>
+                  <div className="callout warn small"><IconAlert size={14} /><span>{plural(unplacedIdx.length + outsideIdx.length, "quartier")} sans axe{single ? "" : <> sur « {AXE_COL_HEADER[col]} »</>} : leurs agents seront figés (non échangés) dans l'optimisation.</span></div>
                 )}
                 <input className="input" placeholder="Commentaire (facultatif)" value={comment} onChange={(e) => setComment(e.target.value)} />
                 <div className="row-actions">
@@ -472,13 +477,13 @@ export default function AxesEditor({ site, colUse, initialDoc, versions, service
           />
 
           {/* découpage affiché */}
-          <div className="ax-ov tl seg">
-            {AXE_COLS.map((c) => (
+          {!single && <div className="ax-ov tl seg">
+            {cols.map((c) => (
               <button key={c} className={col === c ? "on" : ""} onClick={() => { setCol(c); setFocus(null); setHidden(new Set()); }} title={colUse[c].waves.join(", ")}>
                 {colName(c)} {!sameDir && <small>« {AXE_COL_HEADER[c]} »</small>}
               </button>
             ))}
-          </div>
+          </div>}
 
           {/* légende : un clic isole l'axe, la case le masque */}
           {plan && plan.axes.length > 0 && (
@@ -532,7 +537,7 @@ export default function AxesEditor({ site, colUse, initialDoc, versions, service
               {outsideReason.get(selected) && <p className="small warn-text">Hors axe : {outsideReason.get(selected)}</p>}
               <div className="row-actions">
                 <button className="btn small" onClick={() => setPlacing(true)}><IconMap size={13} />{sel.lat === null ? "Placer" : "Déplacer"}</button>
-                {AXE_COLS.map((c) => (
+                {cols.map((c) => (
                   <label key={c} className="inline-select">
                     {colName(c)}
                     <select className="select small" value={assign[c][selected] ?? -1} onChange={(e) => setAxeOf(c, selected, Number(e.target.value))} disabled={!doc}>

@@ -817,3 +817,42 @@ table.plan-t.editable td.sel { outline: 3px solid var(--primary); outline-offset
   .ax-legend { display: none; }
   .ax-kpis { max-width: calc(100% - 24px); }
 }
+
+/* ---------------------------------------------------------------------------
+   Page « Axes » (liste) : axes et communes de la table active du site
+   --------------------------------------------------------------------------- */
+.axl-empty { text-align: center; padding: 40px 24px; color: var(--muted); }
+.axl-empty h2 { color: var(--text); font-size: 18px; margin: 10px 0 6px; }
+.axl-empty p { max-width: 620px; margin: 0 auto; }
+.axl-empty .row-actions { justify-content: center; }
+.axl-head { margin-top: 0; }
+.axl-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.axl-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.axl-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.axl-stats span { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 12.5px; color: var(--muted); }
+.axl-stats b { color: var(--text); font-size: 15px; margin-right: 2px; }
+.axl-explain ul { margin: 6px 0 6px 18px; padding: 0; }
+.axl-explain li { margin: 2px 0; }
+.axl-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.axl-tools .row-actions { margin-top: 0; margin-left: auto; gap: 8px; }
+.axl-search { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 420px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 0 10px; background: var(--surface); color: var(--muted); }
+.axl-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.axl-search input { border: none; outline: none; background: transparent; padding: 8px 0; font: inherit; font-size: 13.5px; width: 100%; color: var(--text); }
+.axl-col-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.axl-col-head h2 { font-size: 16px; margin: 0; }
+.axl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.axl-axe { border: 1px solid var(--border); border-top: 4px solid var(--axe); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.axl-axe header { display: flex; align-items: center; gap: 8px; }
+.axl-axe header i { width: 10px; height: 10px; border-radius: 50%; background: var(--axe); flex: none; }
+.axl-axe header b { font-size: 14.5px; }
+.axl-dur { margin-left: auto; font-weight: 700; font-size: 12.5px; color: var(--text-2); background: var(--surface-3); border-radius: 999px; padding: 1px 8px; }
+.axl-driver { color: var(--text-2); margin: 6px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.axl-axe ol { list-style: none; margin: 10px 0 0; padding: 0; counter-reset: stop; }
+.axl-axe li { counter-increment: stop; display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-top: 1px dashed var(--border); font-size: 13px; }
+.axl-axe li::before { content: counter(stop); flex: none; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--axe) 16%, transparent); color: var(--axe); font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.axl-axe li span { flex: 1; }
+.axl-axe li.hit span { background: var(--warn-soft); border-radius: 4px; padding: 0 3px; }
+.axl-table tr.chg td { background: color-mix(in srgb, var(--warn-soft) 55%, transparent); }
+.axl-table td .badge { margin-left: 8px; }
+.axl-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.axl-pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--axe); }

@@ -1,12 +1,31 @@
 // Page « Axes » : types partagés (serveur + client) et conversion en table d'axes pour l'optimiseur.
 // Deux découpages par site, un par colonne d'axe lue par l'optimiseur : « Axe 23h » et « Axe 21h »
-// (SIRIUS : Axe 23h = ramassage de 6h, Axe 21h = remisage de 21h ; voir les vagues de chaque site).
+// Site à axe unique (SIRIUS) : un seul découpage, stocké sous la clé "23h", colonne « Axe », valable matin et soir.
 import type { AxeTable, Settings } from "./types";
-import type { SiteId } from "./sites";
+import { SITES, type SiteId } from "./sites";
 
 export type AxeCol = "23h" | "21h";
 export const AXE_COLS: AxeCol[] = ["23h", "21h"];
 export const AXE_COL_HEADER: Record<AxeCol, string> = { "23h": "Axe 23h", "21h": "Axe 21h" };
+
+export const isSingleAxes = (site: SiteId) => SITES[site].axesMode === "single";
+
+/** Découpages du site : les deux colonnes, ou une seule (clé "23h") pour un site à axe unique. */
+export function axeColsFor(site: SiteId): AxeCol[] {
+  return isSingleAxes(site) ? ["23h"] : AXE_COLS;
+}
+
+/** En-tête de colonne dans la table d'axes (Excel, optimiseur). */
+export function colHeader(site: SiteId, col: AxeCol): string {
+  return isSingleAxes(site) ? "Axe" : AXE_COL_HEADER[col];
+}
+
+/** Libellé lisible d'un découpage : à quoi il sert. */
+export function colLabel(site: SiteId, col: AxeCol, use: Record<AxeCol, { waves: string[] }>): { title: string; detail: string } {
+  if (isSingleAxes(site)) return { title: "Axes du site", detail: "un seul découpage, le même axe pour le ramassage du matin et le remisage du soir" };
+  const w = use[col].waves;
+  return { title: AXE_COL_HEADER[col], detail: w.length ? `utilisé pour : ${w.join(", ")}` : "utilisé par aucune vague (réglages du site)" };
+}
 
 export type GeoStatus = "found" | "approx" | "none" | "manual" | "file" | "saved" | "gazetteer";
 export const GEO_STATUS_LABEL: Record<GeoStatus, string> = {
@@ -90,17 +109,19 @@ export const defaultConfig = (vehicles = 5): AxesConfig => ({ vehicles, maxDurat
 /** Table d'axes lue par l'optimiseur (même format qu'une feuille « Axes » importée). */
 export function toAxeTable(doc: AxesDoc, label: string): AxeTable {
   const rows: AxeTable["rows"] = [];
+  const cols = axeColsFor(doc.site);
   const axeOf: Record<AxeCol, Map<number, { axe: PlannedAxe; pos: number }>> = { "23h": new Map(), "21h": new Map() };
-  for (const col of AXE_COLS) doc.plans[col]?.axes.forEach((a) => a.stops.forEach((s, pos) => axeOf[col].set(s, { axe: a, pos })));
+  for (const col of cols) doc.plans[col]?.axes.forEach((a) => a.stops.forEach((s, pos) => axeOf[col].set(s, { axe: a, pos })));
   doc.points.forEach((p, i) => {
     const axes: Record<string, string> = {};
     const chauffeurs: Record<string, string> = {};
     let duree: number | undefined;
-    for (const col of AXE_COLS) {
+    for (const col of cols) {
       const hit = axeOf[col].get(i);
       if (!hit) continue;
-      axes[AXE_COL_HEADER[col]] = hit.axe.name;
-      if (hit.axe.driver) chauffeurs[AXE_COL_HEADER[col]] = hit.axe.driver;
+      const h = colHeader(doc.site, col);
+      axes[h] = hit.axe.name;
+      if (hit.axe.driver) chauffeurs[h] = hit.axe.driver;
       // durée : temps de trajet de l'agent sur l'axe du soir (« Axe 21h ») de préférence
       if (duree === undefined || col === "21h") duree = Math.round(hit.axe.times[hit.pos]);
     }
@@ -108,13 +129,13 @@ export function toAxeTable(doc: AxesDoc, label: string): AxeTable {
     const km = doc.pointKm[i];
     rows.push({ commune: p.key, axes, chauffeurs, duree, distance: km == null ? undefined : Math.round(km * 10) / 10 });
   });
-  return { sheet: label, file: "Axes enregistrés (page Axes)", rows, axeColumns: AXE_COLS.map((c) => AXE_COL_HEADER[c]) };
+  return { sheet: label, file: "Axes enregistrés (page Axes)", rows, axeColumns: cols.map((c) => colHeader(doc.site, c)) };
 }
 
 /** Points sans axe dans au moins un découpage (à corriger avant d'enregistrer). */
 export function unassigned(doc: AxesDoc): Record<AxeCol, number[]> {
   const out: Record<AxeCol, number[]> = { "23h": [], "21h": [] };
-  for (const col of AXE_COLS) {
+  for (const col of axeColsFor(doc.site)) {
     const plan = doc.plans[col];
     if (!plan) continue;
     const inAxe = new Set(plan.axes.flatMap((a) => a.stops));

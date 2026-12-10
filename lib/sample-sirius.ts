@@ -62,9 +62,7 @@ export async function buildSiriusFiles(MONDAY: string): Promise<{ name: string; 
 
   // ---------------------------------------------------------------------------
   // Axes au départ de SIRIUS - Galaxie Andraharo (fictifs).
-  // « Axe 23h » = colonne utilisée par le ramassage de 6h ; « Axe 21h » = remisage de 21h
-  // (mêmes en-têtes que la table Connecteo pour être lus tels quels). Le soir, moins de chauffeurs :
-  // les axes 5 et 6 du matin sont regroupés dans l'axe 5.
+  // SIRIUS a un seul découpage : colonne « Axe », le même axe pour le ramassage de 6h et le remisage de 21h.
   // ---------------------------------------------------------------------------
   const CH = {
     s1: "SIRIUS Chauffeur Rivo 1001TAA / Tél: 034 00 000 01",
@@ -74,42 +72,41 @@ export async function buildSiriusFiles(MONDAY: string): Promise<{ name: string; 
     s5: "SIRIUS Chauffeur Naina 1005TAA / Tél: 034 00 000 05",
     s6: "SIRIUS Chauffeur Mahery 1006TAA / Tél: 034 00 000 06",
   };
-  const AXES: { q: string; am: number; pm: number; km: number; min: number }[] = [
+  const AXES: { q: string; am: number; km: number; min: number }[] = [
     // Axe 1 : nord-ouest
-    { q: "Ivato", am: 1, pm: 1, km: 9.5, min: 25 },
-    { q: "Mamory Ivato", am: 1, pm: 1, km: 10.2, min: 28 },
-    { q: "Talatamaty", am: 1, pm: 1, km: 6.1, min: 18 },
-    { q: "Ambohibao", am: 1, pm: 1, km: 4.3, min: 12 },
-    { q: "Ambohidratrimo", am: 1, pm: 1, km: 11.8, min: 32 },
+    { q: "Ivato", am: 1, km: 9.5, min: 25 },
+    { q: "Mamory Ivato", am: 1, km: 10.2, min: 28 },
+    { q: "Talatamaty", am: 1, km: 6.1, min: 18 },
+    { q: "Ambohibao", am: 1, km: 4.3, min: 12 },
+    { q: "Ambohidratrimo", am: 1, km: 11.8, min: 32 },
     // Axe 2 : ouest
-    { q: "Itaosy", am: 2, pm: 2, km: 8.4, min: 30 },
-    { q: "Bemasoandro", am: 2, pm: 2, km: 9.0, min: 32 },
-    { q: "Ampitatafika", am: 2, pm: 2, km: 7.2, min: 26 },
-    { q: "Ankadindravola", am: 2, pm: 2, km: 10.5, min: 35 },
+    { q: "Itaosy", am: 2, km: 8.4, min: 30 },
+    { q: "Bemasoandro", am: 2, km: 9.0, min: 32 },
+    { q: "Ampitatafika", am: 2, km: 7.2, min: 26 },
+    { q: "Ankadindravola", am: 2, km: 10.5, min: 35 },
     // Axe 3 : centre
-    { q: "Andohatapenaka", am: 3, pm: 3, km: 3.1, min: 12 },
-    { q: "Ankazomanga", am: 3, pm: 3, km: 4.0, min: 15 },
-    { q: "Manjakaray", am: 3, pm: 3, km: 4.6, min: 17 },
-    { q: "Anosisoa", am: 3, pm: 3, km: 5.5, min: 20 },
-    { q: "Anosibe", am: 3, pm: 3, km: 6.3, min: 24 },
+    { q: "Andohatapenaka", am: 3, km: 3.1, min: 12 },
+    { q: "Ankazomanga", am: 3, km: 4.0, min: 15 },
+    { q: "Manjakaray", am: 3, km: 4.6, min: 17 },
+    { q: "Anosisoa", am: 3, km: 5.5, min: 20 },
+    { q: "Anosibe", am: 3, km: 6.3, min: 24 },
     // Axe 4 : nord
-    { q: "Ambohimanarina", am: 4, pm: 4, km: 2.2, min: 8 },
-    { q: "Ambohidroa", am: 4, pm: 4, km: 3.4, min: 11 },
-    { q: "Andranoro", am: 4, pm: 4, km: 3.9, min: 13 },
-    { q: "Ambatolampy Antehiroka", am: 4, pm: 4, km: 5.8, min: 18 },
+    { q: "Ambohimanarina", am: 4, km: 2.2, min: 8 },
+    { q: "Ambohidroa", am: 4, km: 3.4, min: 11 },
+    { q: "Andranoro", am: 4, km: 3.9, min: 13 },
+    { q: "Ambatolampy Antehiroka", am: 4, km: 5.8, min: 18 },
     // Axe 5 : est
-    { q: "Ilafy", am: 5, pm: 5, km: 8.9, min: 30 },
-    { q: "Ankadikely Ilafy", am: 5, pm: 5, km: 9.7, min: 33 },
-    { q: "Manjaka", am: 5, pm: 5, km: 10.4, min: 36 },
-    { q: "Ambohimangakely", am: 5, pm: 5, km: 12.6, min: 40 },
+    { q: "Ilafy", am: 5, km: 8.9, min: 30 },
+    { q: "Ankadikely Ilafy", am: 5, km: 9.7, min: 33 },
+    { q: "Manjaka", am: 5, km: 10.4, min: 36 },
+    { q: "Ambohimangakely", am: 5, km: 12.6, min: 40 },
     // Axe 6 : centre-est (regroupé avec l'axe 5 le soir)
-    { q: "Ankorondrano", am: 6, pm: 5, km: 5.2, min: 20 },
-    { q: "Ankatso", am: 6, pm: 5, km: 7.5, min: 27 },
-    { q: "Ambatomaro", am: 6, pm: 5, km: 8.1, min: 29 },
-    { q: "Soamanandrariny", am: 6, pm: 5, km: 8.8, min: 31 },
+    { q: "Ankorondrano", am: 6, km: 5.2, min: 20 },
+    { q: "Ankatso", am: 6, km: 7.5, min: 27 },
+    { q: "Ambatomaro", am: 6, km: 8.1, min: 29 },
+    { q: "Soamanandrariny", am: 6, km: 8.8, min: 31 },
   ];
   const CH_AM: Record<number, string> = { 1: CH.s1, 2: CH.s2, 3: CH.s3, 4: CH.s4, 5: CH.s5, 6: CH.s6 };
-  const CH_PM: Record<number, string> = { 1: CH.s1, 2: CH.s2, 3: CH.s3, 4: CH.s4, 5: CH.s5 };
   const POINTS = ["Arrêt bus", "Pharmacie", "EPP", "Station Jovena", "Église FJKM", "Terminus", "Marché"];
 
   // ---------------------------------------------------------------------------
@@ -253,16 +250,15 @@ export async function buildSiriusFiles(MONDAY: string): Promise<{ name: string; 
   function axesWb() {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Axes SIRIUS");
-    ws.addRow(["Commune/Fokotany/Repère map", "Axe 23h", "Axe 21h", "Chauffeur à 19h", "Chauffeur à 21h", "Distance (km)", "Durée en minutes"]);
+    ws.addRow(["Commune/Fokotany/Repère map", "Axe", "Chauffeur", "Distance (km)", "Durée en minutes"]);
     styleRow(ws.getRow(1));
-    [28, 10, 10, 44, 44, 13, 16].forEach((w, i) => (ws.getColumn(i + 1).width = w));
-    AXES.forEach((a) => ws.addRow([a.q, `Axe ${a.am}`, `Axe ${a.pm}`, CH_AM[a.am], CH_PM[a.pm], a.km, a.min]));
+    [28, 10, 44, 13, 16].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+    AXES.forEach((a) => ws.addRow([a.q, `Axe ${a.am}`, CH_AM[a.am], a.km, a.min]));
     const info = wb.addWorksheet("LISEZ-MOI");
     info.getColumn(1).width = 110;
     [
       "Axes FICTIFS au départ de SIRIUS - Galaxie Andraharo (jeu de test, à remplacer par la vraie table).",
-      "« Axe 23h » : colonne utilisée pour le ramassage de 6h (shift AM).",
-      "« Axe 21h » : colonne utilisée pour le remisage de 21h (shift PM). Le soir, les axes 5 et 6 sont regroupés (axe 5).",
+      "Une seule colonne « Axe » : le même axe sert au ramassage de 6h (shift AM) et au remisage de 21h (shift PM).",
       "Chauffeurs, plaques et téléphones inventés.",
     ].forEach((l, i) => (info.getCell(i + 1, 1).value = l));
     return wb;

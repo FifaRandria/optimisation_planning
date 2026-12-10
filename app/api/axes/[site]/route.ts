@@ -7,7 +7,7 @@ import { geocodingAvailable } from "@/lib/geo/geocode";
 import { routingAvailable } from "@/lib/geo/osrm";
 import { roadGraphAvailable } from "@/lib/geo/road-graph";
 import { isSiteId, type SiteId } from "@/lib/sites";
-import { AXE_COLS, type AxeCol } from "@/lib/axes-map";
+import { axeColsFor, type AxeCol } from "@/lib/axes-map";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +42,7 @@ export async function POST(req: Request, { params }: { params: { site: string } 
     const points = sanitizePoints(body.points);
     if (!points.length) throw new HttpError(400, "Aucun point à enregistrer.");
     const fixed: Partial<Record<AxeCol, number[]>> = {};
-    for (const col of AXE_COLS) {
+    for (const col of axeColsFor(site)) {
       const a = body.assignment?.[col];
       if (!Array.isArray(a) || a.length !== points.length) throw new HttpError(400, "Affectation des points incomplète : recalculez les axes avant d'enregistrer.");
       fixed[col] = a.map((x) => (Number.isInteger(x) && x >= 0 ? x : -1));

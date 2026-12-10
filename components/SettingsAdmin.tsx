@@ -130,6 +130,7 @@ export default function SettingsAdmin({ site, initialValues, initialVisible }: {
           }}
           advancedOpen
           extraWaves={SITES[site].extraWaves}
+          singleAxe={SITES[site].axesMode === "single"}
         />
       </div>
 

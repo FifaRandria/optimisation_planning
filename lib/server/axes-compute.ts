@@ -1,6 +1,6 @@
 // Calcul des axes côté serveur : matrice de durées (OSRM ou estimation), algorithme, tracés pour la carte.
-import { buildAxes, routeCost, type Direction } from "../axes-builder";
-import { AXE_COLS, columnUse, defaultConfig, type AxeCol, type AxesConfig, type AxesDoc, type AxesPlan, type AxesSettings, type MapPoint } from "../axes-map";
+import { buildAxes, routeCost, symmetricMatrix, type Direction } from "../axes-builder";
+import { axeColsFor, columnUse, isSingleAxes, defaultConfig, type AxeCol, type AxesConfig, type AxesDoc, type AxesPlan, type AxesSettings, type MapPoint } from "../axes-map";
 import { SITES, type SiteId } from "../sites";
 import type { Settings } from "../types";
 import { durationMatrix, routeGeometry } from "../geo/osrm";
@@ -51,7 +51,7 @@ export function sanitizePoints(raw: unknown): MapPoint[] {
 }
 
 /**
- * Calcule (ou réévalue) les deux découpages. `fixed[col]` : affectation imposée par point (index d'axe, -1 = hors axe),
+ * Calcule (ou réévalue) les découpages du site (deux, ou un seul pour un site à axe unique). `fixed[col]` : affectation imposée par point (index d'axe, -1 = hors axe),
  * pour réévaluer après une correction à la main ; sans `fixed[col]`, l'algorithme choisit.
  */
 export async function computeAxesDoc(site: SiteId, siteSettings: Settings, settings: AxesSettings, points: MapPoint[], fixed: Partial<Record<AxeCol, number[]>> = {}): Promise<AxesDoc> {
@@ -62,13 +62,18 @@ export async function computeAxesDoc(site: SiteId, siteSettings: Settings, setti
   const use = columnUse(siteSettings);
   const unplaced = points.map((p, i) => ({ p, i })).filter((x) => x.p.lat === null || x.p.lon === null);
 
-  const plans = {} as Record<AxeCol, AxesPlan | null>;
-  for (const col of AXE_COLS) {
+  // site à axe unique : le même axe sert le matin (quartiers -> site) et le soir (site -> quartiers).
+  // Matrice symétrisée max(aller, retour) : durée et détours sont alors respectés dans les deux sens.
+  const single = isSingleAxes(site);
+  const minutes = single ? symmetricMatrix(matrix.minutes) : matrix.minutes;
+
+  const plans: Record<AxeCol, AxesPlan | null> = { "23h": null, "21h": null };
+  for (const col of axeColsFor(site)) {
     const cfg = settings.configs[col];
-    const dir: Direction = use[col].direction;
+    const dir: Direction = single ? "remisage" : use[col].direction;
     const fullFixed = fixed[col];
     const placedFixed = fullFixed && fullFixed.length === points.length ? placed.map((x) => Math.min(cfg.vehicles - 1, fullFixed[x.i] ?? -1)) : undefined;
-    const out = buildAxes(lite, settings.site, matrix.minutes, dir, cfg, placedFixed);
+    const out = buildAxes(lite, settings.site, minutes, dir, cfg, placedFixed);
     const axes = await Promise.all(
       out.axes.map(async (a, k) => {
         const stopsFull = a.stops.map((s) => toFull[s]);

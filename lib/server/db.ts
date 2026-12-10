@@ -114,6 +114,8 @@ CREATE TABLE IF NOT EXISTS axis_tables (
   active      BOOLEAN NOT NULL DEFAULT FALSE,
   doc_gz      BYTEA NOT NULL                -- AxesDoc complet (JSON compressé) : positions des quartiers, axes, réglages
 );
+-- 'carte' : AxesDoc de la page carte ; 'import' : table Excel importée (AxeTable)
+ALTER TABLE axis_tables ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'carte';
 CREATE INDEX IF NOT EXISTS axis_tables_site_idx ON axis_tables(site, created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS axis_tables_one_active ON axis_tables(site) WHERE active;
 `;

@@ -166,7 +166,7 @@ export async function axesTableWorkbook(table: AxeTable, siteLabel: string): Pro
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Axes");
   const cols = table.axeColumns;
-  ws.addRow(["Commune/Fokotany/Repère map", ...cols, ...cols.map((c) => `Chauffeur ${c.replace(/^Axe\s*/i, "à ")}`), "Distance (km)", "Durée en minutes"]);
+  ws.addRow(["Commune/Fokotany/Repère map", ...cols, ...cols.map((c) => (/^axe\s*$/i.test(c) ? "Chauffeur" : `Chauffeur ${c.replace(/^Axe\s*/i, "à ")}`)), "Distance (km)", "Durée en minutes"]);
   styleHeader(ws.getRow(1));
   ws.getColumn(1).width = 34;
   cols.forEach((_, i) => {
@@ -179,7 +179,10 @@ export async function axesTableWorkbook(table: AxeTable, siteLabel: string): Pro
   ws.views = [{ state: "frozen", ySplit: 1 }];
   readme(wb, [
     `Table d'axes — ${siteLabel}`,
-    "Générée par la page « Axes » (carte). Peut être redéposée telle quelle avec le planning.",
+    "Exportée depuis la page « Axes ». Peut être redéposée telle quelle avec le planning.",
+    cols.length === 1
+      ? `Une seule colonne « ${cols[0]} » : le même axe sert au ramassage du matin et au remisage du soir.`
+      : `Colonnes ${cols.map((c) => `« ${c} »`).join(" et ")} : la colonne utilisée dépend de la vague (réglages du site, « Vagues utilisant « Axe 21h » »).`,
     "« Durée en minutes » : temps de trajet de l'agent sur son axe (soir de préférence), coefficient de trafic compris.",
   ]);
   return Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);

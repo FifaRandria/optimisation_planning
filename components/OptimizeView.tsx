@@ -418,7 +418,7 @@ export default function OptimizeView({ views }: { views: Record<SiteId, Settings
               <span>Certains réglages (règles d'échange, équité…) sont fixés par l'administrateur et appliqués automatiquement.</span>
             </div>
           )}
-          <SettingsPanel settings={settings} onChange={setSettings} show={show} extraWaves={SITES[site].extraWaves} />
+          <SettingsPanel settings={settings} onChange={setSettings} show={show} extraWaves={SITES[site].extraWaves} singleAxe={SITES[site].axesMode === "single"} />
           {error && (
             <div className="callout err">
               <IconAlert size={16} />

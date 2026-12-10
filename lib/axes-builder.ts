@@ -343,6 +343,14 @@ export function haversineKm(a: { lat: number; lon: number }, b: { lat: number; l
 export const ESTIMATE = { roadFactor: 1.4, speedKmh: 22 };
 
 /** Matrices (minutes, km) estimées ; index 0 = site. */
+/**
+ * Axe unique matin et soir : max(aller, retour) pour chaque paire. Un axe valable avec cette matrice
+ * respecte la durée et les détours dans les deux sens (ramassage et remisage).
+ */
+export function symmetricMatrix(M: number[][]): number[][] {
+  return M.map((row, i) => row.map((v, j) => Math.max(v, M[j][i])));
+}
+
 export function estimateMatrix(site: { lat: number; lon: number }, points: { lat: number; lon: number }[]): { minutes: number[][]; km: number[][] } {
   const all = [site, ...points];
   const km = all.map((a) => all.map((b) => haversineKm(a, b) * ESTIMATE.roadFactor));

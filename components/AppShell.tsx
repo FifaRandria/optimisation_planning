@@ -10,6 +10,7 @@ const NAV = [
   { href: "/", label: "Tableau de bord", icon: IconHome },
   { href: "/optimiser", label: "Nouvelle optimisation", icon: IconSparkles },
   { href: "/historique", label: "Historique", icon: IconHistory },
+  { href: "/axes", label: "Axes", icon: IconMap },
   { href: "/guide", label: "Guide des fichiers", icon: IconBook },
 ];
 const ADMIN_NAV = [
