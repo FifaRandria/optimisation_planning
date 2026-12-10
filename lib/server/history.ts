@@ -136,6 +136,15 @@ export async function deleteOptimization(user: PublicUser, id: number): Promise<
   await q(`DELETE FROM optimizations WHERE id = $1`, [id]);
 }
 
+/** Suppression groupée (administrateur) : versions du planning supprimées avec (ON DELETE CASCADE). */
+export async function deleteOptimizations(user: PublicUser, ids: number[]): Promise<number> {
+  if (user.role !== "admin") throw new HttpError(403, "Réservé aux administrateurs.");
+  const clean = [...new Set(ids.filter((x) => Number.isInteger(x) && x > 0))].slice(0, 5000);
+  if (!clean.length) throw new HttpError(400, "Aucune optimisation sélectionnée.");
+  const rows = await q<{ id: number }>(`DELETE FROM optimizations WHERE id = ANY($1::int[]) RETURNING id`, [clean]);
+  return rows.length;
+}
+
 export interface Dashboard {
   scope: "all" | "mine";
   runs: number;

@@ -17,6 +17,8 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
   const [site, setSite] = useState("all");
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sel, setSel] = useState<Set<number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const authors = useMemo(() => [...new Set(items.map((i) => i.userName ?? "Compte supprimé"))].sort(), [items]);
 
   const nq = norm(q);
@@ -39,6 +41,35 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
       setError((e as Error).message);
     } finally {
       setBusy(null);
+    }
+  }
+
+  // sélection (administrateur) : seulement parmi les lignes affichées par les filtres
+  const shownIds = shown.map((i) => i.id);
+  const selShown = shownIds.filter((id) => sel.has(id));
+  const allChecked = shownIds.length > 0 && selShown.length === shownIds.length;
+  const toggle = (id: number) => setSel((s) => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+  });
+  const toggleAll = () => setSel(allChecked ? new Set() : new Set(shownIds));
+
+  async function removeSelected() {
+    if (!selShown.length) return;
+    if (!confirm(`Supprimer définitivement ${selShown.length} optimisation${selShown.length > 1 ? "s" : ""} et leurs versions de planning ? Cette action est irréversible.`)) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/history", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: selShown }) });
+      if (!res.ok) throw new Error((await res.json()).error ?? "Suppression impossible.");
+      setSel(new Set());
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -78,11 +109,27 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
           <span>{error}</span>
         </div>
       )}
-      <div className="count-line">{shown.length} optimisation{shown.length > 1 ? "s" : ""}</div>
+      <div className="count-line hist-count">
+        <span>{shown.length} optimisation{shown.length > 1 ? "s" : ""}</span>
+        {isAdmin && selShown.length > 0 && (
+          <span className="hist-bulk">
+            <b>{selShown.length}</b> sélectionnée{selShown.length > 1 ? "s" : ""}
+            <button className="btn small" onClick={() => setSel(new Set())} disabled={bulkBusy}>Désélectionner</button>
+            <button className="btn small danger-solid" onClick={removeSelected} disabled={bulkBusy}>
+              {bulkBusy ? <span className="spinner" /> : <IconTrash size={14} />}Supprimer la sélection
+            </button>
+          </span>
+        )}
+      </div>
       <div className="tablewrap">
         <table className="t">
           <thead>
             <tr>
+              {isAdmin && (
+                <th className="c chk">
+                  <input type="checkbox" checked={allChecked} onChange={toggleAll} aria-label="Tout sélectionner" title="Tout sélectionner (lignes affichées)" />
+                </th>
+              )}
               <th>N°</th>
               <th>Date</th>
               <th>Site</th>
@@ -99,7 +146,12 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
             {shown.map((i) => {
               const gain = i.vehiclesBefore ? (100 * (i.vehiclesBefore - i.vehiclesAfter)) / i.vehiclesBefore : 0;
               return (
-                <tr key={i.id}>
+                <tr key={i.id} className={sel.has(i.id) ? "sel" : ""}>
+                  {isAdmin && (
+                    <td className="c chk">
+                      <input type="checkbox" checked={sel.has(i.id)} onChange={() => toggle(i.id)} aria-label={`Sélectionner l'optimisation ${i.id}`} />
+                    </td>
+                  )}
                   <td className="muted">{i.id}</td>
                   <td>{fmtDateTime(i.createdAt)}</td>
                   <td><span className={"site-badge " + i.site} title={SITES[i.site].place}>{SITES[i.site].name}</span></td>

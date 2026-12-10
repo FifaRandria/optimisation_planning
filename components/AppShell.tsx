@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { PublicUser } from "@/lib/settings-meta";
-import { IconBook, IconBus, IconGear, IconHistory, IconHome, IconKey, IconLogout, IconSparkles, IconUsers, IconMap } from "./Icons";
+import { IconBook, IconGear, IconHistory, IconHome, IconKey, IconLogout, IconSparkles, IconUsers, IconMap } from "./Icons";
 
 const NAV = [
   { href: "/", label: "Tableau de bord", icon: IconHome },
@@ -56,12 +56,10 @@ export default function AppShell({ user, children }: { user: PublicUser; childre
   return (
     <div className="shell">
       <aside className="sidebar">
-        <Link href="/" className="side-brand">
-          <span className="logo"><IconBus size={19} /></span>
-          <span>
-            <b>Optimiseur</b>
-            <small>Transport des shifts</small>
-          </span>
+        <Link href="/" className="side-brand" aria-label="Connecteo · Optimiseur de transport, accueil">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/connecteo.png" alt="Connecteo" width={640} height={145} className="brand-logo" />
+          <small>Optimiseur de transport</small>
         </Link>
         {!mustChange && (
           <nav className="side-nav" aria-label="Navigation principale">

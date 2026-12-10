@@ -65,7 +65,11 @@ export default function AxesList({ site, isAdmin, version, data, table, use }: P
   const emptyTable = (): AxeTable => ({ sheet: "Axes", file: "Table du site (page Axes)", rows: [], axeColumns: S.axesMode === "single" ? ["Axe"] : ["Axe 23h", "Axe 21h"] });
 
   function startEdit() {
-    setDraft(structuredClone(table ?? emptyTable()));
+    const t = structuredClone(table ?? emptyTable());
+    // communes « hors axe » d'une version faite sur la carte : gardées dans la liste, sans axe
+    const known = new Set(t.rows.map((r) => norm(r.commune)));
+    for (const c of data?.communes ?? []) if (!known.has(norm(c.commune))) t.rows.push({ commune: c.commune, axes: {}, chauffeurs: {} });
+    setDraft(t);
     setExtraAxes({});
     setChanges(0);
     setComment("");
@@ -446,7 +450,7 @@ export default function AxesList({ site, isAdmin, version, data, table, use }: P
             <h2>Communes</h2>
             <span className="muted small">{single ? "axe de chaque commune (matin et soir)" : "axe de chaque commune dans les deux découpages ; en surbrillance, celles qui changent d'axe"}</span>
           </div>
-          <div className="table-wrap">
+          <div className="tablewrap">
             <table className="t axl-table">
               <thead>
                 <tr>
