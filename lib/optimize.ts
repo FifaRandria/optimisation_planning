@@ -74,7 +74,8 @@ function buildResolver(inputs: ParsedInputs) {
     for (const k of AXE_KEYS) {
       const direct = info.axes?.[k];
       const fromTable = row && colFor[k] ? row.axes[colFor[k]!] : undefined;
-      const v = direct || fromTable;
+      // table du site (modifiée sur la page Axes) prioritaire ; sinon l'axe écrit pour l'agent prime
+      const v = inputs.axesFromSite ? fromTable || direct : direct || fromTable;
       if (v) axes[k] = v;
     }
     return { axes, duree: row?.duree };

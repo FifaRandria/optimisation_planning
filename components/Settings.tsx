@@ -11,6 +11,10 @@ interface Props {
   show?: (k: SettingKey) => boolean;
   /** Ouvre d'office la partie « avancés » (page d'administration). */
   advancedOpen?: boolean;
+  /** Heures proposées en plus pour le site (SIRIUS : 13h, changement AM / PM ; 11h, fin AM du samedi). */
+  extraWaves?: { pickup: number[]; drop: number[] };
+  /** Site à axe unique (SIRIUS) : pas de choix « Axe 21h / Axe 23h », le même axe sert à toutes les vagues. */
+  singleAxe?: boolean;
 }
 
 const PICKUP_CHOICES = [5, 6, 7];
@@ -18,14 +22,16 @@ const DROP_CHOICES = [17, 18, 19, 20, 21, 22, 23];
 
 const toggle = (list: number[], h: number) => (list.includes(h) ? list.filter((x) => x !== h) : [...list, h].sort((a, b) => a - b));
 
-function WaveTile({ hour, kind, active, axe21, canToggle, canAxe, onToggle, onAxe }: { hour: number; kind: "pickup" | "drop"; active: boolean; axe21: boolean; canToggle: boolean; canAxe: boolean; onToggle: () => void; onAxe: (is21: boolean) => void }) {
+function WaveTile({ hour, kind, active, axe21, canToggle, canAxe, single, onToggle, onAxe }: { hour: number; kind: "pickup" | "drop"; active: boolean; axe21: boolean; canToggle: boolean; canAxe: boolean; single?: boolean; onToggle: () => void; onAxe: (is21: boolean) => void }) {
   return (
     <div className={`wave ${kind}${active ? " on" : ""}`}>
       <button type="button" className="h" onClick={onToggle} disabled={!canToggle} aria-pressed={active} title={!canToggle ? "Fixé par l'administrateur" : active ? "Cliquer pour retirer cette vague" : "Cliquer pour ajouter cette vague"}>
         {hour}h
       </button>
       {active ? (
-        canAxe ? (
+        single ? (
+          <div className="off-txt">axe du site</div>
+        ) : canAxe ? (
           <div className="axe" role="group" aria-label={`Colonne d'axe pour ${hour}h`}>
             <button type="button" className={axe21 ? "on" : ""} onClick={() => onAxe(true)} title="Utiliser la colonne « Axe 21h »">21h</button>
             <button type="button" className={!axe21 ? "on" : ""} onClick={() => onAxe(false)} title="Utiliser la colonne « Axe 23h »">23h</button>
@@ -53,7 +59,11 @@ function Switch({ checked, onChange, title, children }: { checked: boolean; onCh
   );
 }
 
-export default function SettingsPanel({ settings, onChange, show = () => true, advancedOpen }: Props) {
+export default function SettingsPanel({ settings, onChange, show: showRaw = () => true, advancedOpen, extraWaves, singleAxe }: Props) {
+  const show = (k: SettingKey) => (singleAxe && k === "axe21Waves" ? false : showRaw(k));
+  const choices = (base: number[], extra: number[] = [], active: number[]) => [...new Set([...base, ...extra, ...active])].sort((a, b) => a - b);
+  const pickupChoices = choices(PICKUP_CHOICES, extraWaves?.pickup, settings.pickupHours);
+  const dropChoices = choices(DROP_CHOICES, extraWaves?.drop, settings.dropHours);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...settings, [k]: v });
   const num = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const n = Number(e.target.value);
@@ -82,11 +92,12 @@ export default function SettingsPanel({ settings, onChange, show = () => true, a
             <h3><span className="ic sky"><IconBus size={16} /></span>Vagues de transport</h3>
             <p className="lead">
               Cliquez sur une heure pour l'activer ou la retirer. Chaque heure est une vague séparée, avec ses propres véhicules.
+              {singleAxe && " Ce site a un seul découpage d'axes : le même axe sert à toutes les vagues."}
               {show("axe21Waves") && " Sous chaque vague, choisissez la colonne d'axe à utiliser (« Axe 21h » ou « Axe 23h »)."}
             </p>
             <div className="waves-row">
               <div className="wlabel" style={{ color: "var(--pickup)" }}>Ramassage<br />(arrivée)</div>
-              {PICKUP_CHOICES.map((h) => (
+              {pickupChoices.map((h) => (
                 <WaveTile
                   key={h}
                   hour={h}
@@ -95,6 +106,7 @@ export default function SettingsPanel({ settings, onChange, show = () => true, a
                   axe21={settings.axe21Waves.includes(h)}
                   canToggle={show("pickupHours")}
                   canAxe={show("axe21Waves")}
+                  single={singleAxe}
                   onToggle={() => set("pickupHours", toggle(settings.pickupHours, h))}
                   onAxe={(v) => setAxe(h, v)}
                 />
@@ -102,7 +114,7 @@ export default function SettingsPanel({ settings, onChange, show = () => true, a
             </div>
             <div className="waves-row">
               <div className="wlabel" style={{ color: "var(--drop)" }}>Remisage<br />(sortie)</div>
-              {DROP_CHOICES.map((h) => (
+              {dropChoices.map((h) => (
                 <WaveTile
                   key={h}
                   hour={h}
@@ -111,6 +123,7 @@ export default function SettingsPanel({ settings, onChange, show = () => true, a
                   axe21={settings.axe21Waves.includes(h)}
                   canToggle={show("dropHours")}
                   canAxe={show("axe21Waves")}
+                  single={singleAxe}
                   onToggle={() => set("dropHours", toggle(settings.dropHours, h))}
                   onAxe={(v) => setAxe(h, v)}
                 />

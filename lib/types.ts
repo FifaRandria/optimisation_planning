@@ -1,4 +1,5 @@
 // Types partagés (serveur + client). Tout est sérialisable en JSON.
+import type { SiteId } from "./sites";
 
 export type Level = "PERF" | "MIDLE" | "DEBUTANT" | "INCONNU";
 
@@ -86,6 +87,8 @@ export interface ParsedInputs {
   planning?: Planning;
   agents: AgentInfo[];
   axes?: AxeTable;
+  /** true : `axes` est la table enregistrée du site (page Axes) ; elle prime sur les axes écrits dans la liste des agents */
+  axesFromSite?: boolean;
   amenagements: Amenagement[];
   detection: DetectedSource[];
   alerts: Alert[];
@@ -196,6 +199,7 @@ export interface Swap {
 }
 
 export interface OptimizationResult {
+  site?: SiteId; // site de transport (absent = Connecteo, optimisations antérieures aux sites)
   settings: Settings;
   axeColumns: string[];
   dates: string[];

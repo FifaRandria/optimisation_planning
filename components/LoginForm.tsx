@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconAlert, IconBus, IconEye, IconLock } from "./Icons";
+import { IconAlert, IconEye, IconLock } from "./Icons";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -32,11 +32,10 @@ export default function LoginForm() {
     <div className="auth-wrap">
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-brand">
-          <span className="logo"><IconBus size={22} /></span>
-          <div>
-            <h1>Optimiseur de transport</h1>
-            <p>Connectez-vous pour continuer</p>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/connecteo.png" alt="Connecteo" width={640} height={145} className="auth-logo" />
+          <h1>Optimiseur de transport</h1>
+          <p>Connectez-vous pour continuer</p>
         </div>
         <div className="field">
           <label htmlFor="u">Identifiant</label>

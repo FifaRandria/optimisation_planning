@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { HistoryItem } from "@/lib/server/history";
 import { dayLabel, norm } from "@/lib/util";
+import { SITES, SITE_IDS } from "@/lib/sites";
 import { IconAlert, IconCalendar, IconSearch, IconTrash } from "./Icons";
 
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -13,14 +14,18 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
   const router = useRouter();
   const [q, setQ] = useState("");
   const [who, setWho] = useState("all");
+  const [site, setSite] = useState("all");
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sel, setSel] = useState<Set<number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const authors = useMemo(() => [...new Set(items.map((i) => i.userName ?? "Compte supprimé"))].sort(), [items]);
 
   const nq = norm(q);
   const shown = items.filter(
     (i) =>
       (who === "all" || (i.userName ?? "Compte supprimé") === who) &&
+      (site === "all" || i.site === site) &&
       (!nq || [i.label, i.userName ?? "", ...i.files].some((t) => norm(t).includes(nq)))
   );
 
@@ -39,6 +44,35 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
     }
   }
 
+  // sélection (administrateur) : seulement parmi les lignes affichées par les filtres
+  const shownIds = shown.map((i) => i.id);
+  const selShown = shownIds.filter((id) => sel.has(id));
+  const allChecked = shownIds.length > 0 && selShown.length === shownIds.length;
+  const toggle = (id: number) => setSel((s) => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+  });
+  const toggleAll = () => setSel(allChecked ? new Set() : new Set(shownIds));
+
+  async function removeSelected() {
+    if (!selShown.length) return;
+    if (!confirm(`Supprimer définitivement ${selShown.length} optimisation${selShown.length > 1 ? "s" : ""} et leurs versions de planning ? Cette action est irréversible.`)) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/history", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: selShown }) });
+      if (!res.ok) throw new Error((await res.json()).error ?? "Suppression impossible.");
+      setSel(new Set());
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   if (items.length === 0)
     return (
       <div className="card empty-state">
@@ -54,6 +88,12 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
           <IconSearch size={15} />
           <input type="search" placeholder="Rechercher un planning, un fichier, un auteur…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        <select className="select" value={site} onChange={(e) => setSite(e.target.value)} aria-label="Filtrer par site">
+          <option value="all">Tous les sites</option>
+          {SITE_IDS.map((s) => (
+            <option key={s} value={s}>{SITES[s].name} · {SITES[s].place}</option>
+          ))}
+        </select>
         {isAdmin && authors.length > 1 && (
           <select className="select" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filtrer par auteur">
             <option value="all">Tous les auteurs</option>
@@ -69,13 +109,30 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
           <span>{error}</span>
         </div>
       )}
-      <div className="count-line">{shown.length} optimisation{shown.length > 1 ? "s" : ""}</div>
+      <div className="count-line hist-count">
+        <span>{shown.length} optimisation{shown.length > 1 ? "s" : ""}</span>
+        {isAdmin && selShown.length > 0 && (
+          <span className="hist-bulk">
+            <b>{selShown.length}</b> sélectionnée{selShown.length > 1 ? "s" : ""}
+            <button className="btn small" onClick={() => setSel(new Set())} disabled={bulkBusy}>Désélectionner</button>
+            <button className="btn small danger-solid" onClick={removeSelected} disabled={bulkBusy}>
+              {bulkBusy ? <span className="spinner" /> : <IconTrash size={14} />}Supprimer la sélection
+            </button>
+          </span>
+        )}
+      </div>
       <div className="tablewrap">
         <table className="t">
           <thead>
             <tr>
+              {isAdmin && (
+                <th className="c chk">
+                  <input type="checkbox" checked={allChecked} onChange={toggleAll} aria-label="Tout sélectionner" title="Tout sélectionner (lignes affichées)" />
+                </th>
+              )}
               <th>N°</th>
               <th>Date</th>
+              <th>Site</th>
               <th>Planning</th>
               {isAdmin && <th>Auteur</th>}
               <th className="c">Agents</th>
@@ -89,9 +146,15 @@ export default function HistoryTable({ items, isAdmin }: { items: HistoryItem[];
             {shown.map((i) => {
               const gain = i.vehiclesBefore ? (100 * (i.vehiclesBefore - i.vehiclesAfter)) / i.vehiclesBefore : 0;
               return (
-                <tr key={i.id}>
+                <tr key={i.id} className={sel.has(i.id) ? "sel" : ""}>
+                  {isAdmin && (
+                    <td className="c chk">
+                      <input type="checkbox" checked={sel.has(i.id)} onChange={() => toggle(i.id)} aria-label={`Sélectionner l'optimisation ${i.id}`} />
+                    </td>
+                  )}
                   <td className="muted">{i.id}</td>
                   <td>{fmtDateTime(i.createdAt)}</td>
+                  <td><span className={"site-badge " + i.site} title={SITES[i.site].place}>{SITES[i.site].name}</span></td>
                   <td>
                     <Link href={`/historique/${i.id}`} className="row-link">
                       <IconCalendar size={13} /> {i.periodStart && i.periodEnd ? `${dayLabel(i.periodStart)} → ${dayLabel(i.periodEnd)}` : i.label}

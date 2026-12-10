@@ -89,7 +89,7 @@ Première connexion : identifiant `admin`, mot de passe `ADMIN_PASSWORD` de `.en
 - **Données** : l'historique conserve le résultat complet (compressé) dans PostgreSQL. Il contient des noms d'agents : la base est confidentielle, comme les fichiers d'entrée.
 
 ### Utilisation
-1. Déposer les fichiers Excel, ou cliquer « Essayer avec des données d'exemple ».
+1. Choisir le **site** (Connecteo Andranomena ou SIRIUS Galaxie Andraharo), puis déposer les fichiers Excel de ce site, ou cliquer « Essayer avec des données d'exemple ».
 2. Vérifier ce que l'outil a détecté et ajuster les réglages.
 3. Cliquer « Optimiser ». On obtient la synthèse avant/après, les échanges proposés, le planning corrigé (cases modifiées en jaune), les listes de transport par axe et par chauffeur, et les alertes.
 4. Télécharger le planning corrigé, les échanges ou le classeur complet.
@@ -134,6 +134,68 @@ Les feuilles sont **reconnues automatiquement par leurs en-têtes** : leur nom e
 
 Des modèles Excel vides sont téléchargeables depuis l'écran.
 
+### Sites : Connecteo et SIRIUS
+
+Le transport part de deux sites, **optimisés séparément** :
+
+| Site | Lieu | Vagues par défaut |
+|---|---|---|
+| **Connecteo** | Andranomena, zone Futura | ramassage 6h ; remisages 18h → 23h |
+| **SIRIUS** | Galaxie Andraharo | shifts AM (6h–13h) et PM (13h–21h) : ramassage 6h, remisage 21h (13h et 11h activables) |
+
+- Le site est choisi **avant** de déposer les fichiers. La table des axes fournie doit être celle **au départ de ce site** (SIRIUS a ses propres axes et chauffeurs).
+- Les règles d'échange sont les mêmes (même fonction, paires OFF, réserve, aménagements, TERSEA), mais un agent n'est jamais échangé ni remplacé par un agent d'un autre site : chaque optimisation ne contient que les fichiers d'un site.
+- Chaque site a ses **réglages** (Administration › Réglages, un onglet par site) et son **historique** (colonne et filtre « Site »). Les optimisations antérieures aux sites sont rattachées à Connecteo, et Connecteo reprend les réglages de l'organisation existants.
+- Le planning SIRIUS d'origine (`LISTE_CSA_BO_MVOLA_SHIFTE_SIRUIS…`) est lu tel quel : en-têtes de jour sans année (« lun-09-nov »), feuille `Feuil1` masquée, adresse dans la colonne `QUARTIER`.
+- **Axes** : Connecteo a deux découpages (colonnes « Axe 23h » et « Axe 21h », la colonne utilisée dépend de la vague). **SIRIUS n'en a qu'un** (colonne « Axe ») : le même axe sert au ramassage du matin et au remisage du soir (`axesMode` dans `lib/sites.ts`).
+- Jeu de test fictif SIRIUS : `npx tsx scripts/fictif-sirius.ts [lundi]` écrit planning, agents, axes (une colonne « Axe ») et aménagements dans `docs/fichiers-test/sirius-semaine-<lundi>/` (axes et chauffeurs **inventés**, à remplacer par la vraie table).
+
+### Page « Axes » : la table d'axes de chaque site (menu Axes)
+
+La table d'axes de chaque site est **enregistrée dans l'application** : chaque optimisation l'utilise automatiquement,
+**plus besoin de déposer un fichier d'axes**. Si un fichier déposé contient quand même une feuille d'axes, elle est
+ignorée (message d'information), et la table du site prime aussi sur les axes écrits dans la liste des agents.
+
+- **Consulter** (tous les utilisateurs) : vue *Par axe* (chauffeur, durée, communes) et vue *Par commune*
+  (axe dans chaque colonne, celles qui changent d'axe en surbrillance), recherche, export Excel. L'en-tête explique
+  à quoi sert chaque colonne (Connecteo : « Axe 23h » = ramassage 6h et remisages 18h, 19h, 20h, 23h ;
+  « Axe 21h » = remisages 21h, 22h). SIRIUS n'a qu'un découpage.
+- **Modifier** (administrateur) : déplacer une commune vers un autre axe, ajouter une commune dans un axe, créer ou
+  supprimer un axe (ses communes passent « sans axe »), supprimer une commune, saisir chauffeur / durée / distance.
+  « Enregistrer » crée une nouvelle version active ; les précédentes restent dans l'historique.
+- **Importer un Excel** ou **refaire sur la carte** restent possibles.
+
+**Table initiale chargée automatiquement** : si un site n'a encore aucune version, le fichier
+`map-data/axes/<site>.xlsx` (hors git, données réelles) est chargé au premier affichage. Pour le préparer :
+`npx tsx scripts/seed-axes.ts connecteo "docs/[WFM] Gestion transport_Version_finale.xlsx"`
+(n'en garde que la table d'axes). En Docker, `./map-data/axes` est monté dans le conteneur ; `AXES_SEED_DIR` permet un autre dossier.
+
+### Page « Axes » : créer les axes d'un site sur une carte (Administration › Axes)
+
+Pour un site sans table d'axes (SIRIUS), ou pour refaire celle d'un site :
+
+1. **Déposer un fichier** : liste des agents (Quartier, Commune, Point de remisage…), le planning SIRIUS tel quel, ou une liste Commune / Adresse / Latitude / Longitude. Un point de la carte = un quartier.
+2. **Position des quartiers**, dans l'ordre : coordonnées du fichier → position déjà enregistrée pour le site → **répertoire officiel des fokontany** (hors ligne, voir ci-dessous) → géocodage OpenStreetMap du serveur s'il est installé. Les autres se placent d'un clic sur la carte. Le marqueur du site se déplace aussi.
+3. **Contraintes** : pour Connecteo, séparément pour la colonne « Axe 23h » et la colonne « Axe 21h » ; pour SIRIUS, un seul découpage, calculé pour respecter la durée et les détours **dans les deux sens** (matin et soir) : nombre de chauffeurs, durée max d'un axe, détour max par arrêt, coefficient de trafic, noms des chauffeurs.
+4. **Calculer les axes** (`lib/axes-builder.ts`) : balayage angulaire autour du site, ordre des arrêts (plus proche voisin + 2-opt), puis échanges de points entre axes. Un quartier qui ne peut respecter les contraintes reste **hors axe** au lieu de les casser.
+5. **Corriger** (changer l'axe d'un quartier, le déplacer), **réévaluer**, puis **enregistrer** : la table devient celle du site, avec historique des versions, réactivation et export Excel au format « Axes ».
+6. **Optimisation** : sans fichier d'axes déposé, la table enregistrée du site est utilisée. Un fichier d'axes déposé reste prioritaire.
+
+**Trajets sur les routes, sans Docker** : `make map-routes` télécharge une seule fois les routes OpenStreetMap du Grand Antananarivo (requête Overpass sur un rectangle, aucune adresse envoyée, environ 35 Mo) et en tire un graphe local de 40 000 carrefours (`map-data/osm/tana-graph.json.gz`, 3 Mo, non versionné). Les durées et les tracés suivent alors les rues : plus court chemin en temps, vitesses par type de route, puis coefficient de trafic. Le calcul prend environ 1,5 s pour 60 quartiers. Le badge en haut de la page indique la source : « Routes réelles · OpenStreetMap » (trait plein) ou « Estimation à vol d'oiseau » (pointillés).
+
+**Itinéraires et géocodage sur le serveur (aucune adresse ne sort)** : `make map-init` télécharge l'extrait OpenStreetMap de Madagascar (Geofabrik), prépare OSRM (durées et tracés routiers réels) et importe Nominatim (géocodage), environ 30 à 60 min la première fois, puis `make map-up`. Sans ces services, les durées sont estimées à vol d'oiseau (× 1,4, 22 km/h) et les tracés sont des lignes droites, ce qui est signalé à l'écran. Seul le fond de carte (tuiles OSM) est chargé depuis Internet, et il ne transmet que la zone affichée.
+
+**Données ouvertes HDX** (`make map-hdx`, données dans `map-data/hdx/`, non versionnées) :
+
+| Jeu de données (HDX) | Licence | Utilisation |
+|---|---|---|
+| [COD-AB Madagascar](https://data.humdata.org/dataset/cod-ab-mdg) (OCHA / BNGRC) : 24 régions, 120 districts, 1 645 communes, 17 465 fokontany | CC BY-IGO | `scripts/build-gazetteer.ts` en tire `lib/geo/gazetteer-analamanga.json` (139 communes, 1 660 fokontany d'Analamanga, 155 Ko, versionné). Chaque quartier est placé au **centre de son fokontany**, sans connexion. Position des deux sites : fokontany Andranomena et Andraharo. |
+| [Populated Places](https://data.humdata.org/dataset/madagascar-settlements) (NGA / OCHA, 2007) | Other | Téléchargé pour référence, non utilisé (ancien, surtout rural). |
+| [Roads of Madagascar](https://data.humdata.org/dataset/hotosm_mdg_roads) (HOTOSM) | ODbL | Non téléchargé : ce sont les routes OpenStreetMap, déjà dans l'extrait utilisé par OSRM. |
+
+Sur les fichiers réels, le répertoire retrouve 94 % des quartiers du planning SIRIUS, 98 % de la feuille « Axes » du WFM et 95 % de Personnes-par-fonction, soit 91 à 99 % des agents. Exemples : « LOT IA D 23 A ANTANETIBE ITAOSY » → fokontany Antanetibe ; « 67 ha Sud » → 67ha Atsimo ; « Manjakaray » → groupe Manjakaray II B/C/D. Introuvables : Ambohimanarina (absent du répertoire officiel) et quelques adresses incomplètes. La précision est celle du fokontany, pas de l'adresse : elle suffit pour découper des axes.
+
+**Fichier de test et fiabilité** : `npx tsx scripts/test-fichier-axes.ts [site]` écrit `docs/fichiers-test/axes-carte/test-axes-<site>.xlsx`. Ce sont 180 agents fictifs répartis sur 60 vrais fokontany à moins de 15 km du site, écrits de façon « sale » (Lot…, minuscules, « - Antananarivo 4 », Sud/Nord, nom tronqué), plus des quartiers inventés. La feuille « Vérité » donne la réponse attendue. Le script rejoue la page et mesure la fiabilité. Résultat actuel (SIRIUS) : **90 % des quartiers bien placés** (100 % quand le nom est unique, 33 % quand le même nom existe plusieurs fois autour du site), **100 % des quartiers inventés refusés**, **100 % des contraintes respectées**, et un découpage identique à celui des positions exactes pour 78 à 87 % des paires de quartiers.
 ---
 
 ## v1 → v2 : ce qui a changé
