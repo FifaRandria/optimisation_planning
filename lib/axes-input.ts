@@ -20,7 +20,8 @@ interface Layout {
 
 function detect(rows: Rows): Layout | null {
   for (let h = 0; h < Math.min(rows.length, 8); h++) {
-    const row = (rows[h] || []).map(norm);
+    // un en-tête est court : une phrase (feuille LISEZ-MOI) qui cite « Commune » n'en est pas un
+    const row = (rows[h] || []).map((v) => (String(v ?? "").length > 60 ? "" : norm(v)));
     const prio: [number, number][] = [];
     const hintCols: number[] = [];
     let latCol = -1;
